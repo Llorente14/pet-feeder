@@ -106,3 +106,18 @@ Buka web app lewat **HTTPS** (GitHub Pages) di Chrome Android. Kalau pakai lapto
 | Web app tidak menemukan HC-06 | Aplikasi lain masih tersambung, HC-06 belum di-pairing, atau Bluetooth/Lokasi mati. |
 | Arduino reset / HC-06 putus saat servo bergerak | Arus servo terlalu besar. Pakai catu 5V terpisah untuk servo, GND disatukan. |
 | Servo kurang/lebih membuka | Ubah `SERVO_BUKA`, `SERVO_TUTUP`, `LAMA_BUKA_MS` di `PetFeeder.ino`. |
+
+## Servo cuma berdengung / tidak bergerak
+
+Cek berurutan:
+
+1. **Upload `firmware/ServoTest/ServoTest.ino`** dengan **plat/horn dilepas**. Servo harus bergerak 0° ↔ 90° setiap 2 detik.
+   - Bergerak mulus → daya & kabel benar. Pasang plat lalu tes lagi.
+   - Berdengung/diam → masalah daya atau kabel (lanjut ke no. 2–4).
+2. **GND bersama:** GND adaptor 5V **wajib** tersambung ke GND Arduino. Tanpa ini, sinyal pin 9 tidak punya acuan dan servo cuma berdengung atau bergetar.
+3. **Daya:** pakai adaptor **5V ≥ 2A** ke rel breadboard (bukan ke jack DC Arduino). Ukur tegangan di kabel merah–coklat servo saat bergerak: harus ±4,8–5,2V. Kalau turun di bawah 4,5V, adaptor/kabel terlalu lemah.
+4. **Kabel sinyal** oranye/kuning harus di **pin 9** (bukan pin 10).
+5. **Mekanik:** kalau tanpa plat servo mulus, tapi dengan plat berdengung, berarti plat bergesekan dengan corong/dinding atau sekrup horn terlalu kencang. Beri jarak 3–5 mm.
+6. **Posisi ujung:** kalau berdengung terus di posisi tutup, ubah `SERVO_TUTUP` di `PetFeeder.ino` jadi `5`–`10` (sebagian SG90 tidak sampai 0° penuh).
+
+`PetFeeder.ino` memakai PWM hardware Timer1 di pin 9 dan **mematikan sinyal 0,7 detik setelah servo bergerak**, jadi servo diam dan tidak berdengung saat menunggu.
