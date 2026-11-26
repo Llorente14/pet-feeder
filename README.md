@@ -31,7 +31,10 @@ Baud rate: **9600**. Setiap balasan diakhiri newline (`Serial.println`).
 
 ## Firmware tes & langkah pengujian
 
-Firmware tes (tanpa servo pun bisa, pakai LED/buzzer shield) ada di `firmware/PetFeederTest/`.
+- `firmware/BluetoothTest/` — kode tes kabel HC-06 (ON=`1` LED nyala, OFF=`2` LED mati).
+- `firmware/PetFeeder/` — kode utama (servo pin 9, tanpa library tambahan).
+
+HC-06 di pin 0 (RX) dan 1 (TX).
 Langkah tes lengkap (upload, Serial Monitor, aplikasi Bluetooth bawaan ON=`1`/OFF=`2`, web app): lihat **[TESTING.md](TESTING.md)**.
 
 ## Kebutuhan
@@ -105,7 +108,7 @@ app.js                 Logika koneksi, protokol, simulasi
 manifest.webmanifest   Manifest PWA
 sw.js                  Service worker (cache offline)
 icons/                 Ikon app (SVG + PNG)
-firmware/              Firmware tes Arduino
+firmware/              Sketch Arduino (tes + utama)
 TESTING.md             Panduan pengujian
 .github/workflows/     Deploy GitHub Pages
 ```

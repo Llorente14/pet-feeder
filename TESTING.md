@@ -1,117 +1,95 @@
 # Panduan Tes Pet Feeder (Arduino Uno + HC-06)
 
-Firmware tes: [`firmware/PetFeederTest/PetFeederTest.ino`](firmware/PetFeederTest/PetFeederTest.ino)
-
-Firmware ini bisa dites **tanpa servo**: LED dan buzzer di shield jadi tanda.
-
-| Indikator | Arti |
+| Sketch | Fungsi |
 |---|---|
-| LED pin 13 kedip + buzzer "bip" | Sedang memberi makan |
-| LED pin 10 nyala | Mode auto ON |
+| [`firmware/BluetoothTest/BluetoothTest.ino`](firmware/BluetoothTest/BluetoothTest.ino) | Kode **tes**: cek kabel HC-06 di pin 0/1. ON (`1`) = LED nyala, OFF (`2`) = LED mati. |
+| [`firmware/PetFeeder/PetFeeder.ino`](firmware/PetFeeder/PetFeeder.ino) | Kode **utama**: servo, mode auto, interval, status. Dipakai bersama web app. |
 
-## Perintah yang diterima
+Keduanya memakai **pin 0 (RX) dan pin 1 (TX)** (`Serial`, 9600 baud) dan tidak butuh library tambahan.
 
-| Kirim | Dari | Aksi | Balasan |
-|---|---|---|---|
-| `F` atau `3` | web app / aplikasi | Beri makan | `Makanan diberikan` |
-| `A` atau `1` | web app / aplikasi (tombol ON) | Auto ON | `Auto: ON` |
-| `M` atau `2` | web app / aplikasi (tombol OFF) | Auto OFF | `Auto: OFF` |
-| `T480` + newline | web app | Interval 480 menit | `Interval: 480 menit` |
-| `S` | web app | Status | `Auto ON, sisa 123 menit` / `Auto OFF, interval 480 menit` |
+## Rangkaian
 
-`1`/`2` dipakai agar tombol ON/OFF di aplikasi Bluetooth bawaan langsung bisa dipakai.
+| Arduino Uno | HC-06 | Keterangan |
+|---|---|---|
+| 5V | VCC | |
+| GND | GND | |
+| pin 0 (RX) | TXD | HP → Arduino (perintah). **Wajib** |
+| pin 1 (TX) | RXD | Arduino → HP (balasan). Sebaiknya lewat pembagi tegangan 1kΩ + 2kΩ |
+
+> Gambar di modul praktikum hanya menyambungkan **TXD → RX (pin 0)**. Itu cukup untuk **mengirim** perintah (LED/servo tetap jalan),
+> tapi HP **tidak menerima balasan**: log web app kosong, status & hitung mundur tidak muncul.
+> Tambahkan kabel **pin 1 → RXD** supaya semua fitur web app jalan.
+
+Servo (kode utama): sinyal → **pin 9**, merah → 5V, coklat/hitam → GND.
+
+LED yang dipakai = LED **"L"** bawaan board (pin 13), jadi tidak perlu LED tambahan.
 
 ---
 
-## Rangkaian HC-06
+## Aturan upload (berlaku untuk kedua sketch)
 
-| HC-06 | Arduino Uno |
-|---|---|
-| VCC | 5V |
-| GND | GND |
-| TXD | pin 0 (RX) |
-| RXD | pin 1 (TX) — sebaiknya lewat pembagi tegangan (1kΩ + 2kΩ) |
+USB dan HC-06 **sama-sama memakai pin 0/1**.
 
-Servo (opsional): sinyal → pin 9, VCC → 5V, GND → GND.
+1. **Cabut kabel TXD HC-06 dari pin 0** (atau cabut HC-06-nya).
+2. Upload sketch.
+3. Setelah **Done uploading**, pasang lagi kabelnya.
+
+Kalau lupa, upload gagal dengan error seperti `avrdude: stk500_getsync(): not in sync`.
 
 ---
 
-## Tahap 1 — Upload firmware (HC-06 harus DICABUT)
+## Tahap 1 — Kode tes (`BluetoothTest.ino`)
 
-HC-06 dan USB **sama-sama memakai pin 0/1**. Kalau HC-06 masih terpasang saat upload, upload biasanya gagal dengan error seperti `avrdude: stk500_getsync(): not in sync`.
+1. Upload `BluetoothTest.ino` (ikuti aturan upload di atas).
+2. Pasang lagi HC-06. LED HC-06 berkedip cepat, artinya HC-06 belum terhubung.
+3. Pairing HC-06 di HP (PIN `1234` / `0000`) kalau belum pernah.
+4. Buka aplikasi Bluetooth bawaan → connect ke HC-06. LED HC-06 sekarang menyala stabil.
+5. Cek:
 
-1. **Cabut kabel TXD/RXD HC-06** dari pin 0/1 (atau cabut HC-06 dari breadboard).
-2. Buka `PetFeederTest.ino` di Arduino IDE → Board **Arduino Uno** → pilih Port COM.
-3. Klik **Upload**, tunggu sampai muncul **Done uploading**.
-4. HC-06 **jangan dipasang dulu**. Lanjut ke Tahap 2.
+| Aksi | Hasil kalau benar | Kalau gagal |
+|---|---|---|
+| Tekan **ON** (`1`) | LED "L" Arduino **nyala** | Kabel TXD → pin 0 salah/longgar |
+| Tekan **OFF** (`2`) | LED "L" **mati** | sama seperti di atas |
+| Buka terminal aplikasi, tunggu 5 detik | Muncul `Halo dari Arduino, t=… detik` | Kabel pin 1 → RXD belum dipasang/salah |
+| Kirim `1` dari terminal | Muncul `Terima 1 -> LED ON` | sama seperti di atas |
 
-> Setiap kali upload ulang, cabut lagi TX/RX HC-06.
+Bisa juga dites lewat **Serial Monitor** (9600 baud) tanpa HC-06 terpasang: ketik `1` / `2`.
 
-## Tahap 2 — Tes lewat Serial Monitor (tanpa Bluetooth)
+Kalau ON/OFF sudah jalan, kabel HC-06 sudah benar. Lanjut ke Tahap 2.
 
-Tahap ini memastikan firmware benar sebelum melibatkan Bluetooth.
+## Tahap 2 — Kode utama (`PetFeeder.ino`) + aplikasi bawaan
 
-1. Buka **Serial Monitor**, atur **9600 baud** dan **Newline**.
-2. Tekan tombol reset Arduino. Harus muncul `Pet Feeder siap`.
-3. Ketik perintah satu per satu, lalu Enter:
+1. Upload `PetFeeder.ino` (cabut TXD dulu!), lalu pasang lagi.
+2. Saat menyala, servo bergerak ke posisi **tutup**.
+3. Dari aplikasi bawaan:
 
-| Ketik | Hasil yang diharapkan |
+| Kirim | Hasil |
 |---|---|
-| `S` | `Auto OFF, interval 480 menit` |
-| `F` | LED 13 kedip + bip, lalu `Makanan diberikan` |
-| `1` | LED 10 nyala, `Auto: ON` |
-| `S` | `Auto ON, sisa 480 menit` |
-| `T1` | `Interval: 1 menit` |
-| *(tunggu ±1 menit)* | LED 13 kedip + bip, `Makan terjadwal diberikan` |
-| `2` | LED 10 mati, `Auto: OFF` |
-| `T0` | `Interval tidak valid (1-1440)` |
-| `T9999` | `Interval tidak valid (1-1440)` |
-| `x` | `Perintah tidak dikenal: x` |
+| ON (`1`) | LED "L" nyala = auto ON. Balasan `Auto: ON` |
+| OFF (`2`) | LED "L" mati = auto OFF. Balasan `Auto: OFF` |
+| `3` (dari terminal) | Servo buka ±1 detik lalu tutup. Balasan `Makanan diberikan` |
 
-Kalau semua cocok, firmware sudah benar.
+4. **Disconnect aplikasi bawaan.** HC-06 hanya bisa tersambung ke satu aplikasi sekaligus.
 
-## Tahap 3 — Tes dengan aplikasi Bluetooth bawaan (ON = 1, OFF = 2)
+## Tahap 3 — Kode utama + web app
 
-1. **Tutup Serial Monitor**. Kalau tidak ditutup, HC-06 masih jalan, tapi jangan mengetik apa pun di sana.
-2. Pasang lagi TXD/RXD HC-06 ke pin 0/1. Arduino boleh tetap diberi daya dari USB atau dari adaptor.
-3. LED HC-06 berkedip cepat, artinya HC-06 belum terhubung.
-4. Di HP: pairing HC-06 (PIN `1234` / `0000`) kalau belum pernah.
-5. Buka aplikasi Bluetooth bawaan → connect ke HC-06. LED HC-06 sekarang menyala stabil.
-6. Tes:
-   - Tekan **ON** (kirim `1`) → LED 10 nyala. Kalau aplikasi punya layar terminal, muncul `Auto: ON`.
-   - Tekan **OFF** (kirim `2`) → LED 10 mati, `Auto: OFF`.
-   - Kalau aplikasi punya terminal: kirim `3` → bip + `Makanan diberikan`.
-7. **Putuskan (disconnect) aplikasi bawaan.**
-   HC-06 hanya bisa menerima **satu koneksi**, jadi web app tidak bisa terhubung selama aplikasi lain masih tersambung.
+Buka web app lewat **HTTPS** (GitHub Pages) di Chrome Android. Kalau pakai laptop dengan Bluetooth, bisa juga lewat `http://localhost:8000` (jalankan `python -m http.server 8000` di folder `pet-feeder`).
 
-## Tahap 4 — Tes web app
+1. **Mode Simulasi OFF** → **Hubungkan** → pilih HC-06 → status **Terhubung**.
+2. Checklist:
 
-Web app harus dibuka lewat **HTTPS**. Ada dua pilihan:
+- [ ] Log menampilkan `← Auto OFF, interval 480 menit` (balasan `S` otomatis).
+- [ ] **Beri makan sekarang** → servo buka-tutup, `← Makanan diberikan`, tombol terkunci 2,5 detik.
+- [ ] Toggle **Auto** ON → LED "L" nyala, `← Auto: ON`, hitung mundur muncul.
+- [ ] Preset **1 menit (tes)** → `← Interval: 1 menit`.
+- [ ] Tunggu ±1 menit → servo bergerak, `← Makan terjadwal diberikan`.
+- [ ] **Cek status** → `← Auto ON, sisa N menit`.
+- [ ] Toggle **Auto** OFF → LED "L" mati.
+- [ ] **Putuskan** → status Belum terhubung, tombol nonaktif.
+- [ ] Hubungkan lagi, lalu cabut daya Arduino → muncul `Koneksi hilang`.
 
-- **Di HP (Chrome Android):** deploy dulu ke GitHub Pages (lihat README), lalu buka URL `https://<username>.github.io/pet-feeder/`.
-- **Di laptop (Chrome desktop) dengan Bluetooth:** pairing HC-06 di Windows (Settings → Bluetooth & devices → Add device), lalu dari folder `pet-feeder` jalankan `python -m http.server 8000` dan buka `http://localhost:8000` (localhost dianggap aman, jadi boleh tanpa HTTPS).
-
-Langkah tes:
-
-1. Pastikan **Mode Simulasi OFF**.
-2. Tekan **Hubungkan** → pilih **HC-06** → status menjadi **Terhubung**. Log menampilkan `→ S` dan `← Auto OFF, interval 480 menit`.
-3. Centang setiap hasil berikut:
-
-- [ ] **Beri makan sekarang** → LED 13 + bip, log `← Makanan diberikan`, tombol terkunci 2,5 detik.
-- [ ] Toggle **Auto** ON → LED 10 nyala, log `← Auto: ON`, hitung mundur muncul.
-- [ ] Preset **1 menit (tes)** → `← Interval: 1 menit`, hitung mundur ≈ 00:00:59.
-- [ ] Tunggu 1 menit → bip + `← Makan terjadwal diberikan`, hitung mundur mulai lagi.
-- [ ] Ketik interval `2000` → muncul pesan error, tombol Simpan nonaktif.
-- [ ] **Cek status** → `← Auto ON, sisa N menit`, hitung mundur diperbarui.
-- [ ] Toggle **Auto** OFF → LED 10 mati, hitung mundur menampilkan "Auto OFF".
-
-## Tahap 5 — Tes putus koneksi
-
-- [ ] Tekan **Putuskan** → status **Belum terhubung**, semua tombol nonaktif, LED HC-06 kembali berkedip cepat.
-- [ ] Hubungkan lagi, lalu **cabut daya Arduino** → dalam beberapa detik log menampilkan `⚠ Koneksi hilang.` / `Perangkat terputus.` dan status kembali **Belum terhubung**.
-- [ ] Nyalakan lagi Arduino → **Hubungkan** → bisa terhubung lagi tanpa reload halaman.
-
-> Catatan: setiap kali HC-06 terhubung, Arduino **tidak** reset (beda dengan USB). Jadi status auto/interval tetap tersimpan selama Arduino menyala. Kalau Arduino mati, kembali ke default (Auto OFF, 480 menit).
+> Kalau kabel pin 1 → RXD **tidak** dipasang: perintah tetap jalan (servo/LED bergerak),
+> tapi log tidak ada `←`. Toggle Auto menampilkan "Terkirim, belum dikonfirmasi Arduino".
 
 ---
 
@@ -119,16 +97,10 @@ Langkah tes:
 
 | Gejala | Penyebab & solusi |
 |---|---|
-| Upload gagal `not in sync` | HC-06 masih terpasang di pin 0/1. Cabut TX/RX lalu upload lagi. |
-| Serial Monitor tidak menampilkan apa-apa | Baud harus **9600**. Tekan reset. |
-| Karakter acak di log | Baud HC-06 bukan 9600 (default HC-06 = 9600). |
-| Terhubung tapi tidak ada balasan | TX/RX tertukar. TXD HC-06 → pin 0, RXD HC-06 → pin 1. |
-| `Perintah tidak dikenal: …` | Aplikasi mengirim karakter lain. Cek pengaturan tombol di aplikasi. |
-| Web app tidak menemukan HC-06 | Aplikasi lain masih tersambung, atau HC-06 belum di-pairing / Bluetooth + Lokasi mati. |
-| Arduino reset saat servo bergerak | Servo menarik arus besar. Pakai catu daya 5V terpisah untuk servo (GND disatukan). |
-
-## Memakai servo
-
-1. Arduino IDE → **Tools → Manage Libraries** → cari **Servo** (by Arduino) → **Install**.
-2. Di `PetFeederTest.ino` ubah `#define PAKAI_SERVO 0` menjadi `1`.
-3. Atur `SERVO_BUKA`, `SERVO_TUTUP`, dan `LAMA_BUKA_MS` sesuai mekanisme wadah pakan.
+| Upload gagal `not in sync` | TXD HC-06 masih di pin 0. Cabut, upload, pasang lagi. |
+| ON/OFF tidak berpengaruh | TXD HC-06 harus ke **pin 0** (RX), bukan pin 1. |
+| Tidak ada balasan di HP/web app | Kabel **pin 1 → RXD** belum dipasang atau terbalik. |
+| Karakter acak | Baud harus 9600 (default HC-06). |
+| Web app tidak menemukan HC-06 | Aplikasi lain masih tersambung, HC-06 belum di-pairing, atau Bluetooth/Lokasi mati. |
+| Arduino reset / HC-06 putus saat servo bergerak | Arus servo terlalu besar. Pakai catu 5V terpisah untuk servo, GND disatukan. |
+| Servo kurang/lebih membuka | Ubah `SERVO_BUKA`, `SERVO_TUTUP`, `LAMA_BUKA_MS` di `PetFeeder.ino`. |

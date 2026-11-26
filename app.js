@@ -333,6 +333,7 @@ function handleLost(reason) {
 function resetDeviceState() {
   clearAutoPending();
   state.autoOn = null;
+  state.autoUnconfirmed = false;
   state.nextFeedAt = null;
   renderAuto();
   renderCountdown();
@@ -396,6 +397,7 @@ function handleLine(line) {
  * ========================================================= */
 function setAuto(on) {
   state.autoOn = on;
+  state.autoUnconfirmed = false;
   clearAutoPending();
   if (!on) state.nextFeedAt = null;
   renderAuto();
@@ -415,6 +417,7 @@ function renderAuto() {
   el.autoLabel.textContent = on ? 'Auto ON' : 'Auto OFF';
   if (pending) el.autoSub.textContent = 'Menunggu balasan Arduino…';
   else if (state.autoOn === null) el.autoSub.textContent = 'Status belum diketahui — tekan Cek status';
+  else if (state.autoUnconfirmed) el.autoSub.textContent = 'Terkirim, belum dikonfirmasi Arduino';
   else el.autoSub.textContent = 'Status dari balasan Arduino';
 }
 
@@ -424,10 +427,15 @@ async function onAutoToggle() {
   state.autoPending = {
     want,
     timer: setTimeout(() => {
+      // Tanpa balasan (mis. kabel pin 1 -> RXD tidak dipasang): anggap perintah terkirim.
       state.autoPending = null;
       el.autoRow.classList.remove('pending');
-      log('err', 'Tidak ada balasan untuk mode otomatis.');
+      state.autoOn = want;
+      state.autoUnconfirmed = true;
+      if (!want) state.nextFeedAt = null;
+      log('err', 'Tidak ada balasan Arduino. Cek kabel pin 1 (TX) → RXD HC-06.');
       renderAuto();
+      renderCountdown();
     }, AUTO_REPLY_TIMEOUT_MS),
   };
   el.autoRow.classList.add('pending');

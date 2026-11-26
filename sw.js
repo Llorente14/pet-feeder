@@ -1,5 +1,5 @@
 /* Service worker: cache file statis supaya app bisa dibuka offline. */
-const CACHE = 'pet-feeder-v2';
+const CACHE = 'pet-feeder-v3';
 const ASSETS = [
   './',
   './index.html',
