@@ -9,12 +9,7 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 
 - Hubungkan / putuskan HC-06, indikator status **Terhubung / Belum terhubung**.
 - Tombol besar **Beri makan sekarang** (jeda 2,5 detik antar tekan).
-- Tombol **Buka / Tutup** servo manual + tampilan posisi servo.
-- Toggle **Auto ON/OFF** yang mengikuti balasan terakhir dari Arduino.
-- Atur **interval otomatis** (1–1440 menit) + preset 1 menit (tes), 4 jam, 8 jam, 12 jam.
-- **Cek status** → membaca `sisa N menit` dan menampilkan hitung mundur.
 - **Log** percakapan dengan timestamp (`→` kirim, `←` terima), bisa dikosongkan.
-- **Mode Simulasi** untuk mencoba UI tanpa perangkat.
 - Mode gelap otomatis, bisa di-install ke layar utama (PWA), jalan offline.
 
 ## Protokol (firmware)
@@ -55,13 +50,11 @@ Langkah tes lengkap (upload, Serial Monitor, aplikasi Bluetooth bawaan ON=`1`/OF
 
 > Pairing cukup sekali. Setelah itu HC-06 akan selalu muncul di daftar pemilih port.
 
-## Mencoba tanpa perangkat (Mode Simulasi)
+## Menjalankan secara lokal
 
-Aktifkan toggle **Mode Simulasi** di kartu Koneksi, lalu tekan **Hubungkan**.
-Simulator meniru semua balasan firmware (`F`, `A`, `M`, `T`, `S`, dan makan terjadwal), jadi semua tombol bisa dites di browser biasa.
-Coba preset **1 menit (tes)** + Auto ON untuk melihat `Makan terjadwal diberikan` muncul setelah 1 menit.
+Web app hanya mengirim `F` (beri makan). Perintah lain di tabel protokol tetap ada di firmware
+dan bisa dikirim dari aplikasi Bluetooth terminal.
 
-Jalankan secara lokal:
 
 ```bash
 python -m http.server 8000

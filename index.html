@@ -25,87 +25,24 @@
       <h2>Browser tidak mendukung Web Serial</h2>
       <p>Gunakan <strong>Chrome Android</strong> (atau Chrome desktop) versi terbaru dan buka halaman ini lewat <strong>HTTPS</strong>.</p>
       <p>HC-06 harus di-<em>pairing</em> dulu di <strong>Pengaturan → Bluetooth</strong> HP (PIN <code>1234</code> atau <code>0000</code>).</p>
-      <p class="muted">Sementara itu, aktifkan <strong>Mode Simulasi</strong> di bawah untuk mencoba tampilan.</p>
     </section>
 
     <!-- Koneksi -->
     <section class="card" aria-labelledby="conn-title">
-      <div class="row between">
-        <h2 id="conn-title">Koneksi</h2>
-        <span id="sim-badge" class="badge" hidden>SIMULASI</span>
-      </div>
+      <h2 id="conn-title">Koneksi</h2>
       <div class="status-line" role="status" aria-live="polite">
         <span id="conn-dot" class="dot off" aria-hidden="true"></span>
         <span id="conn-text">Belum terhubung</span>
       </div>
       <button id="btn-connect" class="btn primary" type="button">Hubungkan</button>
-      <label class="switch-row">
-        <span>
-          <strong>Mode Simulasi</strong>
-          <small class="muted">Tiru balasan Arduino tanpa perangkat</small>
-        </span>
-        <input id="sim-toggle" type="checkbox" role="switch">
-        <span class="switch" aria-hidden="true"></span>
-      </label>
     </section>
 
     <!-- Beri makan -->
     <section class="card" aria-label="Beri makan">
-      <button id="btn-feed" class="btn feed ctl" type="button" disabled>
+      <button id="btn-feed" class="btn feed" type="button" disabled>
         <span class="feed-icon" aria-hidden="true">🍖</span>
         <span id="feed-label">Beri makan sekarang</span>
       </button>
-    </section>
-
-    <!-- Servo manual -->
-    <section class="card" aria-labelledby="servo-title">
-      <div class="row between">
-        <h2 id="servo-title">Kontrol servo</h2>
-        <span class="muted" aria-live="polite">Posisi: <strong id="servo-pos">—</strong></span>
-      </div>
-      <div class="presets">
-        <button id="btn-servo-open" class="btn ctl" type="button" disabled>Buka</button>
-        <button id="btn-servo-close" class="btn ctl" type="button" disabled>Tutup</button>
-      </div>
-    </section>
-
-    <!-- Mode otomatis -->
-    <section class="card" aria-labelledby="auto-title">
-      <h2 id="auto-title">Mode otomatis</h2>
-      <label class="switch-row">
-        <span>
-          <strong id="auto-label">Auto OFF</strong>
-          <small id="auto-sub" class="muted">Status dari balasan Arduino</small>
-        </span>
-        <input id="auto-toggle" class="ctl" type="checkbox" role="switch" disabled>
-        <span class="switch" aria-hidden="true"></span>
-      </label>
-
-      <div class="countdown" aria-live="polite">
-        <span class="muted">Makan berikutnya</span>
-        <span id="countdown" class="countdown-value">—</span>
-      </div>
-      <button id="btn-status" class="btn ctl" type="button" disabled>Cek status</button>
-    </section>
-
-    <!-- Interval -->
-    <section class="card" aria-labelledby="int-title">
-      <h2 id="int-title">Interval otomatis</h2>
-      <form id="interval-form" novalidate>
-        <label for="interval-input" class="field-label">Interval (menit, 1–1440)</label>
-        <div class="row gap">
-          <input id="interval-input" class="ctl" type="number" inputmode="numeric" min="1" max="1440" step="1"
-                 placeholder="mis. 480" aria-describedby="interval-error" disabled>
-          <button id="btn-save" class="btn primary ctl" type="submit" disabled>Simpan</button>
-        </div>
-        <p id="interval-error" class="error" aria-live="polite"></p>
-      </form>
-      <div class="presets" role="group" aria-label="Preset interval">
-        <button type="button" class="btn chip ctl" data-min="1" disabled>1 menit (tes)</button>
-        <button type="button" class="btn chip ctl" data-min="240" disabled>4 jam</button>
-        <button type="button" class="btn chip ctl" data-min="480" disabled>8 jam</button>
-        <button type="button" class="btn chip ctl" data-min="720" disabled>12 jam</button>
-      </div>
     </section>
 
     <!-- Log -->

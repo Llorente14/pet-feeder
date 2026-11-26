@@ -75,23 +75,14 @@ Kalau ON/OFF sudah jalan, kabel HC-06 sudah benar. Lanjut ke Tahap 2.
 
 Buka web app lewat **HTTPS** (GitHub Pages) di Chrome Android. Kalau pakai laptop dengan Bluetooth, bisa juga lewat `http://localhost:8000` (jalankan `python -m http.server 8000` di folder `pet-feeder`).
 
-1. **Mode Simulasi OFF** → **Hubungkan** → pilih HC-06 → status **Terhubung**.
+1. **Hubungkan** → pilih HC-06 → status **Terhubung**.
 2. Checklist:
 
-- [ ] Log menampilkan `← Auto OFF, interval 480 menit, servo TUTUP` (balasan `S` otomatis).
-- [ ] **Buka** → servo buka & tertahan, posisi "Buka", `← Servo: BUKA`.
-- [ ] **Tutup** → servo tutup, posisi "Tutup", `← Servo: TUTUP`.
-- [ ] **Beri makan sekarang** → servo buka-tutup, `← Makanan diberikan`, tombol terkunci 2,5 detik.
-- [ ] Toggle **Auto** ON → LED "L" nyala, `← Auto: ON`, hitung mundur muncul.
-- [ ] Preset **1 menit (tes)** → `← Interval: 1 menit`.
-- [ ] Tunggu ±1 menit → servo bergerak, `← Makan terjadwal diberikan`.
-- [ ] **Cek status** → `← Auto ON, sisa N menit`.
-- [ ] Toggle **Auto** OFF → LED "L" mati.
-- [ ] **Putuskan** → status Belum terhubung, tombol nonaktif.
+- [ ] **Beri makan sekarang** → servo buka-tutup, log `→ F` lalu `← Makanan diberikan`, tombol terkunci 2,5 detik.
+- [ ] **Putuskan** → status Belum terhubung, tombol Beri makan nonaktif.
 - [ ] Hubungkan lagi, lalu cabut daya Arduino → muncul `Koneksi hilang`.
 
-> Kalau kabel pin 1 → RXD **tidak** dipasang: perintah tetap jalan (servo/LED bergerak),
-> tapi log tidak ada `←`. Toggle Auto menampilkan "Terkirim, belum dikonfirmasi Arduino".
+> Kalau kabel pin 1 → RXD **tidak** dipasang: servo tetap bergerak, tapi log tidak menampilkan `←`.
 
 ---
 
