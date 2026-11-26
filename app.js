@@ -29,6 +29,9 @@ const el = {
   autoRow: $('#auto-toggle').closest('.switch-row'),
   countdown: $('#countdown'),
   btnStatus: $('#btn-status'),
+  btnServoOpen: $('#btn-servo-open'),
+  btnServoClose: $('#btn-servo-close'),
+  servoPos: $('#servo-pos'),
   intervalForm: $('#interval-form'),
   intervalInput: $('#interval-input'),
   intervalError: $('#interval-error'),
@@ -45,6 +48,7 @@ const state = {
   transport: null,        // SerialTransport | SimTransport
   status: 'idle',         // idle | connecting | connected | disconnecting
   autoOn: null,           // status terakhir dari Arduino (null = belum diketahui)
+  servoOpen: null,        // posisi servo terakhir (null = belum diketahui)
   autoPending: null,      // { want: bool, timer }
   nextFeedAt: null,       // ms epoch, perkiraan dari "sisa N menit"
   intervalMin: null,      // interval terakhir yang diketahui
@@ -160,6 +164,7 @@ class SimTransport {
     this.open_ = false;
     this.buf = '';
     this.auto = false;
+    this.servoOpen = false;
     this.interval = 480;
     this.nextAt = null;
     this.tick = null;
@@ -200,7 +205,9 @@ class SimTransport {
       }
       this.buf = this.buf.slice(1);
       switch (c) {
-        case 'F': this._reply('Makanan diberikan'); break;
+        case '1': this.servoOpen = true; this._reply('Servo: BUKA'); break;
+        case '2': this.servoOpen = false; this._reply('Servo: TUTUP'); break;
+        case 'F': case '3': this.servoOpen = false; this._reply('Makanan diberikan'); break;
         case 'A':
           this.auto = true;
           this.nextAt = Date.now() + this.interval * 60000;
@@ -230,14 +237,16 @@ class SimTransport {
   }
 
   _statusText() {
-    if (!this.auto) return 'Auto OFF, interval ' + this.interval + ' menit';
+    const servo = this.servoOpen ? ', servo BUKA' : ', servo TUTUP';
+    if (!this.auto) return 'Auto OFF, interval ' + this.interval + ' menit' + servo;
     const left = Math.max(0, Math.ceil((this.nextAt - Date.now()) / 60000));
-    return 'Auto ON, sisa ' + left + ' menit';
+    return 'Auto ON, sisa ' + left + ' menit' + servo;
   }
 
   _onTick() {
     if (this.auto && this.nextAt && Date.now() >= this.nextAt) {
       this.nextAt = Date.now() + this.interval * 60000;
+      this.servoOpen = false;
       this._reply('Makan terjadwal diberikan');
     }
   }
@@ -333,6 +342,8 @@ function handleLost(reason) {
 function resetDeviceState() {
   clearAutoPending();
   state.autoOn = null;
+  state.servoOpen = null;
+  renderServo();
   state.autoUnconfirmed = false;
   state.nextFeedAt = null;
   renderAuto();
@@ -361,6 +372,11 @@ function handleLine(line) {
   if (autoMatch) {
     setAuto(autoMatch[1].toUpperCase() === 'ON');
   }
+
+  const servo = line.match(/\bservo\b\s*:?\s*(buka|tutup)\b/i);
+  if (servo) setServo(servo[1].toUpperCase() === 'BUKA');
+  // Beri makan (manual / terjadwal) selalu berakhir dengan servo tertutup.
+  if (/makanan diberikan|makan terjadwal/i.test(line)) setServo(false);
 
   const sisa = line.match(/sisa\s+(\d+)\s*menit/i);
   if (sisa) {
@@ -443,6 +459,18 @@ async function onAutoToggle() {
   const ok = await send(want ? 'A' : 'M');
   if (!ok) { clearAutoPending(); renderAuto(); return; }
   if (want) setTimeout(() => send('S'), 900); // ambil sisa waktu untuk hitung mundur
+}
+
+/* =========================================================
+ * Servo manual
+ * ========================================================= */
+function setServo(open) {
+  state.servoOpen = open;
+  renderServo();
+}
+
+function renderServo() {
+  el.servoPos.textContent = state.servoOpen === null ? '—' : state.servoOpen ? 'Buka' : 'Tutup';
 }
 
 /* =========================================================
@@ -581,6 +609,8 @@ el.simToggle.addEventListener('change', () => {
 el.btnFeed.addEventListener('click', onFeed);
 el.autoToggle.addEventListener('change', onAutoToggle);
 el.btnStatus.addEventListener('click', () => send('S'));
+el.btnServoOpen.addEventListener('click', () => send('1'));
+el.btnServoClose.addEventListener('click', () => send('2'));
 
 el.intervalInput.addEventListener('input', () => {
   el.intervalInput.dataset.touched = '1';

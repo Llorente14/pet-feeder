@@ -3,7 +3,7 @@
 | Sketch | Fungsi |
 |---|---|
 | [`firmware/BluetoothTest/BluetoothTest.ino`](firmware/BluetoothTest/BluetoothTest.ino) | Kode **tes**: cek kabel HC-06 di pin 0/1. ON (`1`) = LED nyala, OFF (`2`) = LED mati. |
-| [`firmware/PetFeeder/PetFeeder.ino`](firmware/PetFeeder/PetFeeder.ino) | Kode **utama**: servo, mode auto, interval, status. Dipakai bersama web app. |
+| [`firmware/PetFeeder/PetFeeder.ino`](firmware/PetFeeder/PetFeeder.ino) | Kode **utama**: servo buka/tutup, beri makan, mode auto, interval, status. Dipakai bersama web app. |
 
 Keduanya memakai **pin 0 (RX) dan pin 1 (TX)** (`Serial`, 9600 baud) dan tidak butuh library tambahan.
 
@@ -65,8 +65,8 @@ Kalau ON/OFF sudah jalan, kabel HC-06 sudah benar. Lanjut ke Tahap 2.
 
 | Kirim | Hasil |
 |---|---|
-| ON (`1`) | LED "L" nyala = auto ON. Balasan `Auto: ON` |
-| OFF (`2`) | LED "L" mati = auto OFF. Balasan `Auto: OFF` |
+| ON (`1`) | Servo **buka** dan tetap terbuka. Balasan `Servo: BUKA` |
+| OFF (`2`) | Servo **tutup**. Balasan `Servo: TUTUP` |
 | `3` (dari terminal) | Servo buka ±1 detik lalu tutup. Balasan `Makanan diberikan` |
 
 4. **Disconnect aplikasi bawaan.** HC-06 hanya bisa tersambung ke satu aplikasi sekaligus.
@@ -78,7 +78,9 @@ Buka web app lewat **HTTPS** (GitHub Pages) di Chrome Android. Kalau pakai lapto
 1. **Mode Simulasi OFF** → **Hubungkan** → pilih HC-06 → status **Terhubung**.
 2. Checklist:
 
-- [ ] Log menampilkan `← Auto OFF, interval 480 menit` (balasan `S` otomatis).
+- [ ] Log menampilkan `← Auto OFF, interval 480 menit, servo TUTUP` (balasan `S` otomatis).
+- [ ] **Buka** → servo buka & tertahan, posisi "Buka", `← Servo: BUKA`.
+- [ ] **Tutup** → servo tutup, posisi "Tutup", `← Servo: TUTUP`.
 - [ ] **Beri makan sekarang** → servo buka-tutup, `← Makanan diberikan`, tombol terkunci 2,5 detik.
 - [ ] Toggle **Auto** ON → LED "L" nyala, `← Auto: ON`, hitung mundur muncul.
 - [ ] Preset **1 menit (tes)** → `← Interval: 1 menit`.

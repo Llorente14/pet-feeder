@@ -12,11 +12,14 @@
  * Tidak perlu library tambahan: servo digerakkan dengan pulsa manual.
  *
  * Perintah:
- *   F atau 3      beri makan sekarang     -> "Makanan diberikan"
- *   A atau 1      auto ON  (tombol ON)    -> "Auto: ON"
- *   M atau 2      auto OFF (tombol OFF)   -> "Auto: OFF"
+ *   1             servo BUKA (ditahan)    -> "Servo: BUKA"
+ *   2             servo TUTUP             -> "Servo: TUTUP"
+ *   F atau 3      beri makan sekarang     -> "Makanan diberikan"  (buka sebentar lalu tutup)
+ *   A             auto ON                 -> "Auto: ON"
+ *   M             auto OFF                -> "Auto: OFF"
  *   T<menit>\n    interval 1..1440 menit  -> "Interval: N menit"
- *   S             status                  -> "Auto ON, sisa N menit" / "Auto OFF, interval N menit"
+ *   S             status                  -> "Auto ON, sisa N menit, servo TUTUP"
+ *                                            / "Auto OFF, interval N menit, servo BUKA"
  *   Otomatis      saat jadwal tiba        -> "Makan terjadwal diberikan"
  *
  * LED 13 (LED "L" di board): nyala = auto ON, kedip = sedang memberi makan.
@@ -34,6 +37,8 @@ const int SERVO_BUKA  = 90;                 // derajat
 const unsigned long LAMA_BUKA_MS = 1000;    // lama katup terbuka = banyaknya pakan
 
 // ---------- State ----------
+int servoSudut = SERVO_TUTUP;               // posisi yang terus ditahan servo
+unsigned long waktuPulsa = 0;
 bool autoOn = false;
 unsigned int intervalMenit = 480;           // default 8 jam
 unsigned long jadwalMulai = 0;
@@ -59,6 +64,28 @@ void servoKe(int sudut, unsigned long lamaMs) {
     digitalWrite(SERVO_PIN, LOW);
     delay(18);                                       // periode ~20 ms
   }
+  servoSudut = sudut;
+  waktuPulsa = millis();
+}
+
+// Dipanggil terus dari loop(): kirim 1 pulsa tiap 20 ms supaya servo menahan posisinya.
+void servoTahan() {
+  if (millis() - waktuPulsa >= 20) {
+    waktuPulsa = millis();
+    digitalWrite(SERVO_PIN, HIGH);
+    delayMicroseconds(map(servoSudut, 0, 180, 544, 2400));
+    digitalWrite(SERVO_PIN, LOW);
+  }
+}
+
+void servoBuka() {
+  servoKe(SERVO_BUKA, 500);
+  Serial.println("Servo: BUKA");
+}
+
+void servoTutup() {
+  servoKe(SERVO_TUTUP, 500);
+  Serial.println("Servo: TUTUP");
 }
 
 void beriMakan() {
@@ -83,12 +110,13 @@ void kirimStatus() {
     unsigned long sisaMenit = (sisaMs + 59999UL) / 60000UL;   // bulatkan ke atas
     Serial.print("Auto ON, sisa ");
     Serial.print(sisaMenit);
-    Serial.println(" menit");
+    Serial.print(" menit");
   } else {
     Serial.print("Auto OFF, interval ");
     Serial.print(intervalMenit);
-    Serial.println(" menit");
+    Serial.print(" menit");
   }
+  Serial.println(servoSudut == SERVO_TUTUP ? ", servo TUTUP" : ", servo BUKA");
 }
 
 void selesaiT() {
@@ -124,10 +152,16 @@ void prosesChar(char c) {
       beriMakan();
       Serial.println("Makanan diberikan");
       break;
-    case 'A': case 'a': case '1':
+    case '1':
+      servoBuka();
+      break;
+    case '2':
+      servoTutup();
+      break;
+    case 'A': case 'a':
       setAuto(true);
       break;
-    case 'M': case 'm': case '2':
+    case 'M': case 'm':
       setAuto(false);
       break;
     case 'S': case 's':
@@ -163,6 +197,8 @@ void loop() {
   while (Serial.available() > 0) {
     prosesChar((char)Serial.read());
   }
+
+  servoTahan();
 
   if (bacaT && millis() - waktuDigitT > T_TIMEOUT_MS) {
     selesaiT();

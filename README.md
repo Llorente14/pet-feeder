@@ -9,6 +9,7 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 
 - Hubungkan / putuskan HC-06, indikator status **Terhubung / Belum terhubung**.
 - Tombol besar **Beri makan sekarang** (jeda 2,5 detik antar tekan).
+- Tombol **Buka / Tutup** servo manual + tampilan posisi servo.
 - Toggle **Auto ON/OFF** yang mengikuti balasan terakhir dari Arduino.
 - Atur **interval otomatis** (1–1440 menit) + preset 1 menit (tes), 4 jam, 8 jam, 12 jam.
 - **Cek status** → membaca `sisa N menit` dan menampilkan hitung mundur.
@@ -20,7 +21,9 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 
 | Perintah      | Arti                                   | Contoh balasan              |
 |---------------|----------------------------------------|-----------------------------|
-| `F`           | Beri makan sekarang                    | `Makanan diberikan`         |
+| `1`           | Servo buka (ditahan)                   | `Servo: BUKA`               |
+| `2`           | Servo tutup                            | `Servo: TUTUP`              |
+| `F`           | Beri makan sekarang (buka lalu tutup)  | `Makanan diberikan`         |
 | `A`           | Mode otomatis ON                       | `Auto: ON`                  |
 | `M`           | Mode otomatis OFF                      | `Auto: OFF`                 |
 | `T<menit>\n`  | Set interval (1–1440), mis. `T480\n`   | —                           |
