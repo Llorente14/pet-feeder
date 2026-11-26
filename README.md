@@ -29,6 +29,11 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 Arduino juga bisa mengirim `Makan terjadwal diberikan` saat jadwal otomatis jalan.
 Baud rate: **9600**. Setiap balasan diakhiri newline (`Serial.println`).
 
+## Firmware tes & langkah pengujian
+
+Firmware tes (tanpa servo pun bisa, pakai LED/buzzer shield) ada di `firmware/PetFeederTest/`.
+Langkah tes lengkap (upload, Serial Monitor, aplikasi Bluetooth bawaan ON=`1`/OFF=`2`, web app): lihat **[TESTING.md](TESTING.md)**.
+
 ## Kebutuhan
 
 - HP Android dengan **Chrome versi terbaru** (Web Serial di Android butuh Chrome versi baru), atau Chrome desktop.
@@ -100,5 +105,7 @@ app.js                 Logika koneksi, protokol, simulasi
 manifest.webmanifest   Manifest PWA
 sw.js                  Service worker (cache offline)
 icons/                 Ikon app (SVG + PNG)
+firmware/              Firmware tes Arduino
+TESTING.md             Panduan pengujian
 .github/workflows/     Deploy GitHub Pages
 ```
