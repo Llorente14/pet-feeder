@@ -148,3 +148,49 @@ code { font-family: ui-monospace, monospace; }
 .log .sys { color: var(--muted); font-style: italic; }
 .log .err { color: var(--danger); }
 .log:empty::before { content: "Belum ada pesan."; color: var(--muted); }
+
+/* Lama buka */
+.small-text { font-size: .88rem; margin: 4px 0 0; }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.btn.chip { min-height: 48px; padding: 0 8px; }
+.btn.chip[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+.row.gap { gap: 10px; }
+.field-label { font-size: .9rem; color: var(--muted); display: block; margin-bottom: 6px; }
+input[type="number"] {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 0 14px;
+}
+input[type="number"][aria-invalid="true"] { border-color: var(--danger); }
+input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 60%, transparent); outline-offset: 2px; }
+.error { color: var(--danger); font-size: .88rem; margin: 6px 0 0; min-height: 1.2em; }
+
+/* Gerbang */
+.gate-state {
+  font-weight: 700;
+  font-size: .85rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--log-bg);
+  color: var(--muted);
+}
+.gate-state.open { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.gate-state.closed { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.gate-state.busy { background: color-mix(in srgb, var(--busy) 22%, transparent); color: var(--busy); }
+.gate-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.gate-btn { min-height: 64px; font-size: 1.1rem; }
+/* Tombol posisi yang sedang aktif: berwarna dan tidak bisa ditekan lagi */
+.btn.gate-btn.open.is-active { background: var(--ok); border-color: var(--ok); color: #fff; opacity: 1; }
+.btn.gate-btn.close.is-active { background: var(--danger); border-color: var(--danger); color: #fff; opacity: 1; }
+.btn.gate-btn.is-active::after { content: " ✓"; }

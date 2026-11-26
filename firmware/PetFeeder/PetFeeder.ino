@@ -5,7 +5,7 @@
  *   HC-06 VCC   -> 5V
  *   HC-06 GND   -> GND
  *   HC-06 TXD   -> pin 0 (RX)   : perintah dari HP (WAJIB)
- *   HC-06 RXD   -> pin 1 (TX)   : balasan ke HP (status, log, hitung mundur)
+ *   HC-06 RXD   -> pin 1 (TX)   : balasan ke HP (log & status tombol)
  *   Servo oranye/kuning (sinyal) -> pin 9 (WAJIB pin 9, pakai Timer1)
  *   Servo merah  -> +5V (rel adaptor 5V 2A atau pin 5V Arduino)
  *   Servo coklat -> GND  (GND adaptor HARUS disatukan dengan GND Arduino)
@@ -14,14 +14,14 @@
  * Setelah bergerak, sinyal dimatikan (seperti servo.detach()) supaya servo tidak berdengung.
  *
  * Perintah:
- *   1             servo BUKA              -> "Servo: BUKA"
- *   2             servo TUTUP             -> "Servo: TUTUP"
- *   F atau 3      beri makan sekarang     -> "Makanan diberikan"  (buka sebentar lalu tutup)
+ *   1             gerbang BUKA            -> "Servo: BUKA"
+ *   2             gerbang TUTUP           -> "Servo: TUTUP"
+ *   F atau 3      beri makan sekarang     -> "Makanan diberikan"  (buka selama "lama buka", lalu tutup)
+ *   D<detik>\n    lama buka 1..60 detik   -> "Lama buka: N detik"
  *   A             auto ON                 -> "Auto: ON"
  *   M             auto OFF                -> "Auto: OFF"
  *   T<menit>\n    interval 1..1440 menit  -> "Interval: N menit"
- *   S             status                  -> "Auto ON, sisa N menit, servo TUTUP"
- *                                            / "Auto OFF, interval N menit, servo BUKA"
+ *   S             status                  -> "Auto OFF, interval 480 menit, buka 1 detik, servo TUTUP"
  *   Otomatis      saat jadwal tiba        -> "Makan terjadwal diberikan"
  *
  * LED 13 (LED "L" di board): nyala = auto ON, kedip = sedang memberi makan.
@@ -37,26 +37,28 @@ const int SERVO_PIN = 9;                    // OC1A, jangan diganti
 // Kalau servo masih berdengung di posisi tutup, naikkan SERVO_TUTUP ke 5–10.
 const int SERVO_TUTUP = 0;                  // derajat
 const int SERVO_BUKA  = 90;                 // derajat
-const unsigned long LAMA_BUKA_MS  = 1000;   // lama gerbang terbuka saat beri makan
 const unsigned long LAMA_GERAK_MS = 700;    // waktu servo sampai tujuan, lalu sinyal dimatikan
 const int PULSA_MIN_US = 544;               // 0°
 const int PULSA_MAX_US = 2400;              // 180°
+const unsigned int LAMA_BUKA_MAX_DETIK = 60;
 
 // ---------- State ----------
 int servoSudut = SERVO_TUTUP;
 bool servoAktif = false;
 unsigned long servoMulai = 0;
 
+unsigned int lamaBukaDetik = 1;             // diubah lewat perintah D<detik>
+
 bool autoOn = false;
 unsigned int intervalMenit = 480;           // default 8 jam
 unsigned long jadwalMulai = 0;
 
-// Parser perintah T<menit>
-bool bacaT = false;
-unsigned long nilaiT = 0;
-byte digitT = 0;
-unsigned long waktuDigitT = 0;
-const unsigned long T_TIMEOUT_MS = 800;     // untuk aplikasi yang tidak mengirim newline
+// Parser perintah berangka: T<menit> dan D<detik>
+char jenisAngka = 0;                        // 'T', 'D', atau 0 (tidak sedang membaca)
+unsigned long nilaiAngka = 0;
+byte digitAngka = 0;
+unsigned long waktuDigit = 0;
+const unsigned long ANGKA_TIMEOUT_MS = 800; // untuk aplikasi yang tidak mengirim newline
 
 unsigned long intervalMs() {
   return (unsigned long)intervalMenit * 60000UL;
@@ -91,7 +93,7 @@ void servoLepas() {
 void beriMakan() {
   digitalWrite(LED, HIGH);
   servoTulis(SERVO_BUKA);
-  delay(LAMA_BUKA_MS);
+  delay((unsigned long)lamaBukaDetik * 1000UL);
   digitalWrite(LED, LOW);
   servoTulis(SERVO_TUTUP);                         // dilepas otomatis di loop()
   delay(150);
@@ -118,34 +120,56 @@ void kirimStatus() {
     Serial.print(intervalMenit);
     Serial.print(" menit");
   }
+  Serial.print(", buka ");
+  Serial.print(lamaBukaDetik);
+  Serial.print(" detik");
   Serial.println(servoSudut == SERVO_TUTUP ? ", servo TUTUP" : ", servo BUKA");
 }
 
-void selesaiT() {
-  if (digitT > 0 && nilaiT >= 1 && nilaiT <= 1440) {
-    intervalMenit = (unsigned int)nilaiT;
-    jadwalMulai = millis();
-    Serial.print("Interval: ");
-    Serial.print(intervalMenit);
-    Serial.println(" menit");
-  } else {
-    Serial.println("Interval tidak valid (1-1440)");
+void selesaiAngka() {
+  bool ada = digitAngka > 0;
+  if (jenisAngka == 'T') {
+    if (ada && nilaiAngka >= 1 && nilaiAngka <= 1440) {
+      intervalMenit = (unsigned int)nilaiAngka;
+      jadwalMulai = millis();
+      Serial.print("Interval: ");
+      Serial.print(intervalMenit);
+      Serial.println(" menit");
+    } else {
+      Serial.println("Interval tidak valid (1-1440)");
+    }
+  } else if (jenisAngka == 'D') {
+    if (ada && nilaiAngka >= 1 && nilaiAngka <= LAMA_BUKA_MAX_DETIK) {
+      lamaBukaDetik = (unsigned int)nilaiAngka;
+      Serial.print("Lama buka: ");
+      Serial.print(lamaBukaDetik);
+      Serial.println(" detik");
+    } else {
+      Serial.println("Lama buka tidak valid (1-60)");
+    }
   }
-  bacaT = false;
-  nilaiT = 0;
-  digitT = 0;
+  jenisAngka = 0;
+  nilaiAngka = 0;
+  digitAngka = 0;
+}
+
+void mulaiAngka(char jenis) {
+  jenisAngka = jenis;
+  nilaiAngka = 0;
+  digitAngka = 0;
+  waktuDigit = millis();
 }
 
 void prosesChar(char c) {
-  if (bacaT) {
+  if (jenisAngka) {
     if (c >= '0' && c <= '9') {
-      if (digitT < 5) nilaiT = nilaiT * 10 + (c - '0');
-      digitT++;
-      waktuDigitT = millis();
+      if (digitAngka < 5) nilaiAngka = nilaiAngka * 10 + (c - '0');
+      digitAngka++;
+      waktuDigit = millis();
       return;
     }
     if (c == ' ') return;
-    selesaiT();
+    selesaiAngka();
     if (c == '\n' || c == '\r') return;
   }
 
@@ -172,10 +196,10 @@ void prosesChar(char c) {
       kirimStatus();
       break;
     case 'T': case 't':
-      bacaT = true;
-      nilaiT = 0;
-      digitT = 0;
-      waktuDigitT = millis();
+      mulaiAngka('T');
+      break;
+    case 'D': case 'd':
+      mulaiAngka('D');
       break;
     case '\n': case '\r': case ' ':
       break;
@@ -206,8 +230,8 @@ void loop() {
     servoLepas();
   }
 
-  if (bacaT && millis() - waktuDigitT > T_TIMEOUT_MS) {
-    selesaiT();
+  if (jenisAngka && millis() - waktuDigit > ANGKA_TIMEOUT_MS) {
+    selesaiAngka();
   }
 
   if (autoOn && millis() - jadwalMulai >= intervalMs()) {

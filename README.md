@@ -8,7 +8,9 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 ## Fitur
 
 - Hubungkan / putuskan HC-06, indikator status **Terhubung / Belum terhubung**.
-- Tombol besar **Beri makan sekarang** (jeda 2,5 detik antar tekan).
+- Tombol besar **Beri makan sekarang** (terkunci selama gerbang terbuka, minimal 2,5 detik).
+- **Lama gerbang terbuka**: pilihan 1 / 2 / 4 / 6 detik atau isi sendiri (1–60 detik), disimpan di HP dan dikirim ke Arduino saat terhubung.
+- Tombol **Buka / Tutup** gerbang dengan status warna (Terbuka hijau, Tertutup merah); tombol posisi yang sedang aktif tidak bisa ditekan lagi.
 - **Log** percakapan dengan timestamp (`→` kirim, `←` terima), bisa dikosongkan.
 - Mode gelap otomatis, bisa di-install ke layar utama (PWA), jalan offline.
 
@@ -19,6 +21,7 @@ Tanpa framework, tanpa build step: `index.html`, `app.js`, `style.css`, `manifes
 | `1`           | Servo buka (ditahan)                   | `Servo: BUKA`               |
 | `2`           | Servo tutup                            | `Servo: TUTUP`              |
 | `F`           | Beri makan sekarang (buka lalu tutup)  | `Makanan diberikan`         |
+| `D<detik>\n`  | Lama buka 1–60 detik, mis. `D4\n`      | `Lama buka: 4 detik`        |
 | `A`           | Mode otomatis ON                       | `Auto: ON`                  |
 | `M`           | Mode otomatis OFF                      | `Auto: OFF`                 |
 | `T<menit>\n`  | Set interval (1–1440), mis. `T480\n`   | —                           |
@@ -52,7 +55,7 @@ Langkah tes lengkap (upload, Serial Monitor, aplikasi Bluetooth bawaan ON=`1`/OF
 
 ## Menjalankan secara lokal
 
-Web app hanya mengirim `F` (beri makan). Perintah lain di tabel protokol tetap ada di firmware
+Web app mengirim `F`, `1`, `2`, `D<detik>` dan `S`. Perintah auto (`A`, `M`, `T`) tetap ada di firmware
 dan bisa dikirim dari aplikasi Bluetooth terminal.
 
 

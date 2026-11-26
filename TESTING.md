@@ -78,7 +78,12 @@ Buka web app lewat **HTTPS** (GitHub Pages) di Chrome Android. Kalau pakai lapto
 1. **Hubungkan** → pilih HC-06 → status **Terhubung**.
 2. Checklist:
 
-- [ ] **Beri makan sekarang** → servo buka-tutup, log `→ F` lalu `← Makanan diberikan`, tombol terkunci 2,5 detik.
+- [ ] Setelah terhubung, log menampilkan `→ D1\n`, `← Lama buka: 1 detik`, lalu `← … servo TUTUP`. Status gerbang **Tertutup** (merah), tombol Tutup nonaktif.
+- [ ] **Buka** → servo buka, status **Terbuka** (hijau), tombol Buka berwarna dan tidak bisa ditekan, `← Servo: BUKA`.
+- [ ] **Tutup** → servo tutup, status **Tertutup**, tombol Tutup tidak bisa ditekan, `← Servo: TUTUP`.
+- [ ] Pilih **4 dtk** → `← Lama buka: 4 detik`, teks "✓ tersimpan di Arduino".
+- [ ] Isi sendiri `99` → pesan error; isi `3` → Simpan → `← Lama buka: 3 detik`.
+- [ ] **Beri makan sekarang** → gerbang terbuka ±3 detik lalu tutup, status "Memberi makan…", lalu `← Makanan diberikan` dan status kembali **Tertutup**.
 - [ ] **Putuskan** → status Belum terhubung, tombol Beri makan nonaktif.
 - [ ] Hubungkan lagi, lalu cabut daya Arduino → muncul `Koneksi hilang`.
 

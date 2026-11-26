@@ -9,6 +9,8 @@ const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
 const BAUD_RATE = 9600;
 const FEED_DEBOUNCE_MS = 2500;
 const MAX_LOG = 500;
+const DUR_MIN = 1;
+const DUR_MAX = 60;
 
 const $ = (sel) => document.querySelector(sel);
 const el = {
@@ -20,6 +22,14 @@ const el = {
   feedLabel: $('#feed-label'),
   log: $('#log'),
   btnClear: $('#btn-clear'),
+  chips: document.querySelectorAll('.chips [data-sec]'),
+  durForm: $('#dur-form'),
+  durInput: $('#dur-input'),
+  durError: $('#dur-error'),
+  durCurrent: $('#dur-current'),
+  btnOpen: $('#btn-open'),
+  btnClose: $('#btn-close'),
+  gateState: $('#gate-state'),
 };
 
 const serialSupported = 'serial' in navigator && window.isSecureContext;
@@ -28,7 +38,15 @@ const state = {
   transport: null,
   status: 'idle',          // idle | connecting | connected | disconnecting
   feedCooldownUntil: 0,
+  gate: null,              // null (belum tahu) | 'open' | 'closed' | 'feeding'
+  feedTimer: null,
+  durSec: clampDur(Number(localStorage.getItem('pf.dur')) || 1),
+  durConfirmed: false,     // sudah dibalas Arduino "Lama buka: N detik"
 };
+
+function clampDur(n) {
+  return Math.min(DUR_MAX, Math.max(DUR_MIN, Math.round(n)));
+}
 
 /* =========================================================
  * Transport: Web Serial (HC-06 lewat Bluetooth RFCOMM)
@@ -155,7 +173,7 @@ function log(kind, text) {
 async function connect() {
   if (state.status !== 'idle' || !serialSupported) return;
 
-  const t = new SerialTransport({ onLine: (line) => log('rx', line), onLost: handleLost });
+  const t = new SerialTransport({ onLine: handleLine, onLost: handleLost });
   setStatus('connecting');
   log('sys', 'Pilih HC-06 dari daftar…');
 
@@ -171,6 +189,12 @@ async function connect() {
   state.transport = t;
   setStatus('connected');
   log('sys', 'Terhubung ke HC-06 (' + BAUD_RATE + ' baud)');
+  // Samakan lama buka dengan pilihan di HP, lalu minta posisi gerbang.
+  setTimeout(async () => {
+    if (state.status !== 'connected') return;
+    await send('D' + state.durSec + '\n');
+    await send('S');
+  }, 500);
 }
 
 function describeConnectError(err) {
@@ -192,7 +216,11 @@ async function disconnect(reason) {
     console.warn('close error:', err);
   }
   state.transport = null;
+  clearTimeout(state.feedTimer);
+  state.gate = null;
+  state.durConfirmed = false;
   setStatus('idle');
+  renderDur();
   log('sys', reason || 'Koneksi diputus');
 }
 
@@ -203,7 +231,7 @@ function handleLost(reason) {
 
 async function send(cmd) {
   if (state.status !== 'connected' || !state.transport) return false;
-  log('tx', cmd);
+  log('tx', cmd.replace(/\n/g, '\\n'));
   try {
     await state.transport.write(cmd);
     return true;
@@ -218,14 +246,18 @@ async function send(cmd) {
  * ========================================================= */
 async function onFeed() {
   if (Date.now() < state.feedCooldownUntil) return;
-  state.feedCooldownUntil = Date.now() + FEED_DEBOUNCE_MS;
-  updateFeedButton();
+  const feedMs = state.durSec * 1000 + 1000;     // gerbang terbuka + waktu menutup
+  state.feedCooldownUntil = Date.now() + Math.max(FEED_DEBOUNCE_MS, feedMs);
+  setGate('feeding');
+  clearTimeout(state.feedTimer);
+  state.feedTimer = setTimeout(() => { if (state.gate === 'feeding') setGate('closed'); }, feedMs);
+  updateControls();
   const timer = setInterval(() => {
     const left = state.feedCooldownUntil - Date.now();
     if (left <= 0) {
       clearInterval(timer);
       el.feedLabel.textContent = 'Beri makan sekarang';
-      updateFeedButton();
+      updateControls();
     } else {
       el.feedLabel.textContent = 'Tunggu ' + Math.ceil(left / 1000) + ' dtk…';
     }
@@ -254,11 +286,86 @@ function setStatus(s) {
   el.btnConnect.classList.toggle('primary', !connected);
   el.btnConnect.classList.toggle('danger', connected);
   el.btnConnect.disabled = s === 'connecting' || s === 'disconnecting' || !serialSupported;
-  updateFeedButton();
+  updateControls();
 }
 
-function updateFeedButton() {
-  el.btnFeed.disabled = state.status !== 'connected' || Date.now() < state.feedCooldownUntil;
+function updateControls() {
+  const connected = state.status === 'connected';
+  const feeding = state.gate === 'feeding';
+  el.btnFeed.disabled = !connected || feeding || Date.now() < state.feedCooldownUntil;
+  // Tombol posisi yang sedang aktif tidak bisa ditekan lagi.
+  el.btnOpen.disabled = !connected || feeding || state.gate === 'open';
+  el.btnClose.disabled = !connected || feeding || state.gate === 'closed';
+  el.btnOpen.classList.toggle('is-active', connected && state.gate === 'open');
+  el.btnClose.classList.toggle('is-active', connected && state.gate === 'closed');
+
+  const gs = !connected || state.gate === null
+    ? ['unknown', '—']
+    : { open: ['open', 'Terbuka'], closed: ['closed', 'Tertutup'], feeding: ['busy', 'Memberi makan…'] }[state.gate];
+  el.gateState.className = 'gate-state ' + gs[0];
+  el.gateState.textContent = gs[1];
+}
+
+/* =========================================================
+ * Gerbang & lama buka
+ * ========================================================= */
+function setGate(g) {
+  state.gate = g;
+  updateControls();
+}
+
+async function gateCommand(open) {
+  setGate(open ? 'open' : 'closed');   // langsung berubah, dikonfirmasi balasan Arduino
+  await send(open ? '1' : '2');
+}
+
+function renderDur() {
+  el.chips.forEach((c) => c.setAttribute('aria-pressed', String(Number(c.dataset.sec) === state.durSec)));
+  const note = state.status !== 'connected'
+    ? ' (dikirim ke Arduino saat terhubung)'
+    : state.durConfirmed ? ' ✓ tersimpan di Arduino' : '';
+  el.durCurrent.textContent = 'Sekarang: ' + state.durSec + ' detik' + note;
+}
+
+async function setDur(n) {
+  state.durSec = clampDur(n);
+  state.durConfirmed = false;
+  localStorage.setItem('pf.dur', String(state.durSec));
+  renderDur();
+  await send('D' + state.durSec + '\n');
+}
+
+function validateDur() {
+  const raw = el.durInput.value.trim();
+  let msg = '';
+  if (raw === '') msg = 'Isi lama buka dalam detik.';
+  else if (!/^\d+$/.test(raw)) msg = 'Hanya angka bulat.';
+  else if (Number(raw) < DUR_MIN) msg = 'Minimal 1 detik.';
+  else if (Number(raw) > DUR_MAX) msg = 'Maksimal 60 detik.';
+  el.durError.textContent = msg;
+  el.durInput.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  return !msg;
+}
+
+/* =========================================================
+ * Balasan Arduino
+ * ========================================================= */
+function handleLine(line) {
+  log('rx', line);
+
+  const servo = line.match(/servo\s*:?\s*(buka|tutup)/i);
+  if (servo) setGate(servo[1].toLowerCase() === 'buka' ? 'open' : 'closed');
+
+  if (/makanan diberikan|makan terjadwal/i.test(line)) {
+    clearTimeout(state.feedTimer);
+    setGate('closed');
+  }
+
+  const dur = line.match(/lama buka\s*:\s*(\d+)/i);
+  if (dur && Number(dur[1]) === state.durSec) {
+    state.durConfirmed = true;
+    renderDur();
+  }
 }
 
 /* =========================================================
@@ -269,6 +376,20 @@ el.btnConnect.addEventListener('click', () => {
   else connect();
 });
 el.btnFeed.addEventListener('click', onFeed);
+el.btnOpen.addEventListener('click', () => gateCommand(true));
+el.btnClose.addEventListener('click', () => gateCommand(false));
+el.chips.forEach((c) => c.addEventListener('click', () => {
+  el.durInput.value = '';
+  el.durError.textContent = '';
+  el.durInput.setAttribute('aria-invalid', 'false');
+  setDur(Number(c.dataset.sec));
+}));
+el.durInput.addEventListener('input', validateDur);
+el.durForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!validateDur()) { el.durInput.focus(); return; }
+  setDur(Number(el.durInput.value.trim()));
+});
 el.btnClear.addEventListener('click', () => { el.log.replaceChildren(); });
 
 window.addEventListener('pagehide', () => {
@@ -278,6 +399,7 @@ window.addEventListener('pagehide', () => {
 (function init() {
   el.unsupported.hidden = serialSupported;
   setStatus('idle');
+  renderDur();
   if (!serialSupported) log('err', 'Web Serial tidak tersedia di browser ini.');
 
   if ('serviceWorker' in navigator) {

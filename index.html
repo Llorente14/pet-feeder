@@ -37,12 +37,45 @@
       <button id="btn-connect" class="btn primary" type="button">Hubungkan</button>
     </section>
 
-    <!-- Beri makan -->
+    <!-- Beri makan + lama buka -->
     <section class="card" aria-label="Beri makan">
       <button id="btn-feed" class="btn feed" type="button" disabled>
         <span class="feed-icon" aria-hidden="true">🍖</span>
         <span id="feed-label">Beri makan sekarang</span>
       </button>
+
+      <div>
+        <h2 id="dur-title">Lama gerbang terbuka</h2>
+        <p class="muted small-text">Berapa detik gerbang terbuka saat <em>Beri makan</em>. Makin lama, makin banyak pakan.</p>
+      </div>
+      <div class="chips" role="group" aria-labelledby="dur-title">
+        <button type="button" class="btn chip" data-sec="1" aria-pressed="false">1 dtk</button>
+        <button type="button" class="btn chip" data-sec="2" aria-pressed="false">2 dtk</button>
+        <button type="button" class="btn chip" data-sec="4" aria-pressed="false">4 dtk</button>
+        <button type="button" class="btn chip" data-sec="6" aria-pressed="false">6 dtk</button>
+      </div>
+      <form id="dur-form" novalidate>
+        <label for="dur-input" class="field-label">Isi sendiri (1–60 detik)</label>
+        <div class="row gap">
+          <input id="dur-input" type="number" inputmode="numeric" min="1" max="60" step="1"
+                 placeholder="mis. 3" aria-describedby="dur-error">
+          <button id="btn-dur-save" class="btn primary" type="submit">Simpan</button>
+        </div>
+        <p id="dur-error" class="error" aria-live="polite"></p>
+      </form>
+      <p id="dur-current" class="muted small-text" aria-live="polite"></p>
+    </section>
+
+    <!-- Gerbang manual -->
+    <section class="card" aria-labelledby="gate-title">
+      <div class="row between">
+        <h2 id="gate-title">Gerbang</h2>
+        <span id="gate-state" class="gate-state unknown" aria-live="polite">—</span>
+      </div>
+      <div class="gate-buttons">
+        <button id="btn-open" class="btn gate-btn open" type="button" disabled>Buka</button>
+        <button id="btn-close" class="btn gate-btn close" type="button" disabled>Tutup</button>
+      </div>
     </section>
 
     <!-- Log -->
